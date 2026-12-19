@@ -1,0 +1,6 @@
+{
+  "config": {
+    "step": {"user": {"title": "NikaS Notifications", "description": "Create the shared notification centre. Push and Home Assistant summaries are disabled until configured in the panel."}},
+    "abort": {"already_configured": "The notification centre is already configured."}
+  }
+}

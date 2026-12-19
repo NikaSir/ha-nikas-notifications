@@ -1,0 +1,11 @@
+"""Public identity and protocol constants."""
+
+DOMAIN = "nikas_notifications"
+INTEGRATION_VERSION = "0.1.0-beta002"
+UI_VERSION = "0.1.0-beta002"
+UI_STANDARD_VERSION = "2.2"
+PROCESS_SESSION_KEY = "nikas_notifications_process_session"
+EVENT_READY = "nikas_notifications_ready"
+EVENT_RECONCILE = "nikas_notifications_reconcile"
+EVENT_CHANGED = "nikas_notifications_changed"
+STORAGE_KEY = "nikas_notifications.registry"

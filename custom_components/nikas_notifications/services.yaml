@@ -1,0 +1,56 @@
+register_source:
+  name: Register source
+  description: Register a loaded producer session. Returns the durable lifecycle cursor.
+  fields:
+    source:
+      required: true
+      selector:
+        object:
+    source_session:
+      required: true
+      selector:
+        text:
+    runtime:
+      selector:
+        object:
+sync_source:
+  name: Reconcile source
+  description: Apply the full v1 packet and unseen lifecycle boundaries atomically. Intended for integration producers.
+report:
+  name: Report condition
+  description: Apply one observation using the v1 packet envelope. Intended for integration producers.
+acknowledge:
+  name: Acknowledge
+  description: Record awareness of the current condition revision. Does not resolve the problem or change the badge.
+  fields:
+    episode_id:
+      required: true
+      selector:
+        text:
+    condition_revision:
+      required: true
+      selector:
+        number:
+          min: 0
+          mode: box
+snooze:
+  name: Snooze
+  description: Temporarily defer attention. Does not resolve the problem or change the badge.
+  fields:
+    episode_id:
+      required: true
+      selector:
+        text:
+    condition_revision:
+      required: true
+      selector:
+        number:
+          min: 0
+          mode: box
+    minutes:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 1440
+          mode: box

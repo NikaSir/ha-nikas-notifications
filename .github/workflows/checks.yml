@@ -1,0 +1,33 @@
+name: Notification centre checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Install test runtime
+        run: |
+          python -m pip install -r requirements-test.txt
+          npm install
+          npx playwright install --with-deps chromium webkit
+      - name: Registry, storage, transport and actual HA API tests
+        run: python -m pytest -q
+      - name: Deterministic frontend and browser scenarios
+        run: |
+          npm run check
+          NIKAS_BROWSER=webkit npm run check:browser

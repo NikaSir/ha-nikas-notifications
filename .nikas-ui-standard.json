@@ -1,0 +1,48 @@
+{
+  "version": "2.2",
+  "navigation_contract_version": "1.3",
+  "standard_path": "docs/NIKAS_SPECIALIZED_PANEL_UI_STANDARD.md",
+  "standard_sha256": "be66deb5712edbd6075cc09311fdcd94025434e26c7d1a996b22588bff5547d7",
+  "navigation_contract_path": "docs/NIKAS_PANEL_NAVIGATION_CONTRACT.md",
+  "navigation_contract_sha256": "26269e700cffa7cc1b0a2f93ff6314ed3d366f988460168c312324511f282423",
+  "role": "specialized",
+  "artifact_kind": "production",
+  "production_entrypoint": "custom_components/nikas_notifications/frontend/notifications-panel.js",
+  "runtime_files": [
+    "custom_components/nikas_notifications/frontend/notifications-panel.js"
+  ],
+  "build_source_files": [
+    "templates/shell_v2/nikas-specialized-shell.js",
+    "custom_components/nikas_notifications/frontend/src/zoom-controller.js",
+    "custom_components/nikas_notifications/frontend/src/panel.js",
+    "scripts/build.mjs"
+  ],
+  "ui_version": "0.1.0-beta002",
+  "web_component": "nikas-notifications-panel",
+  "shell_source": {
+    "path": "templates/shell_v2/nikas-specialized-shell.js",
+    "sha256": "398d6ff9eb5b1fb11d771e174ae7b010908c276681b1ca14e9757073ee10bb1c",
+    "delivery": "vendored-build-time",
+    "runtime_dependency": false
+  },
+  "header_navigation": {
+    "contract_version": "1.3",
+    "mode": "declared-parent",
+    "main_parent_route": "/home/overview"
+  },
+  "bundle_contract": {
+    "autonomous": true,
+    "runtime_imports": false,
+    "deterministic": true,
+    "cache_busting": "ui_version"
+  },
+  "canonical_revision": "9d05e54",
+  "hero_header_contract_path": "docs/NIKAS_HERO_HEADER_CONTRACT.md",
+  "hero_header_contract_sha256": "3587998e8989a13f85d5f6cb571f421d64adce8cf40e6701a9efa32fffda84b8",
+  "refresh_action_feedback": {
+    "contract_version": "1.3",
+    "contract_path": "docs/NIKAS_REFRESH_ACTION_CONTRACT.md",
+    "sha256": "c778927d0a94aa48c818916f49fc295a60f51d26367c3c85ecb9bf789ee463e2",
+    "regression_test": "tests/panel_browser.mjs"
+  }
+}

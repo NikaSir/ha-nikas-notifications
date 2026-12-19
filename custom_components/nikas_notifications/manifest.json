@@ -1,0 +1,13 @@
+{
+  "domain": "nikas_notifications",
+  "name": "NikaS Notifications",
+  "codeowners": ["@NikaSir"],
+  "config_flow": true,
+  "dependencies": ["http", "panel_custom", "websocket_api", "persistent_notification"],
+  "documentation": "https://github.com/NikaSir/ha-nikas-notifications",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/NikaSir/ha-nikas-notifications/issues",
+  "requirements": [],
+  "version": "0.1.0-beta002"
+}

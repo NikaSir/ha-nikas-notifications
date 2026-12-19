@@ -1,0 +1,6 @@
+{
+  "config": {
+    "step": {"user": {"title": "Уведомления NikaS", "description": "Создать общий центр уведомлений. Push и сводка Home Assistant выключены до настройки в панели."}},
+    "abort": {"already_configured": "Центр уведомлений уже настроен."}
+  }
+}

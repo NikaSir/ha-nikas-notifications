@@ -1,0 +1,14 @@
+{
+  "name": "ha-nikas-notifications",
+  "version": "0.1.0-beta002",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs --check && node --check custom_components/nikas_notifications/frontend/notifications-panel.js && python scripts/check_ui.py && node tests/panel_browser.mjs",
+    "check:browser": "node tests/panel_browser.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}
