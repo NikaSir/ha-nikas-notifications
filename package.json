@@ -1,6 +1,6 @@
 {
   "name": "ha-nikas-notifications",
-  "version": "0.1.0-beta004",
+  "version": "0.1.0-beta005",
   "private": true,
   "type": "module",
   "scripts": {

@@ -110,3 +110,8 @@ nowrap, размеров области текста, положения пла�
 ## 20.12.2026 — кандидат 0.1.0-beta004
 
 24 focused offline tests passed for power rules / shadow registry including a 48-hour persisted observation deadline; exact release-candidate CI is recorded in PR #2. Live HA and iPhone acceptance are separate.
+
+
+## 20.12.2026 — кандидат 0.1.0-beta005
+
+На коммите d8838f663ea49b386f5438a0aa0f2acdeaba08ed CI 50654725175: 244 passed, 3 skipped, 5 warnings; Chromium и WebKit успешно. 25 локальных сетевых тестов и 24 power regression. Затем синхронизированы версии интеграции, UI, манифестов, сборки и проверок beta005 без изменения геометрии. Для финального кандидата и main требуется CI на соответствующих SHA. Установка и квалификация прямой HTTPS-пробы на живом HA ещё не выполнены.

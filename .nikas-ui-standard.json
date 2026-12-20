@@ -17,7 +17,7 @@
     "custom_components/nikas_notifications/frontend/src/panel.js",
     "scripts/build.mjs"
   ],
-  "ui_version": "0.1.0-beta004",
+  "ui_version": "0.1.0-beta005",
   "web_component": "nikas-notifications-panel",
   "shell_source": {
     "path": "templates/shell_v2/nikas-specialized-shell.js",
