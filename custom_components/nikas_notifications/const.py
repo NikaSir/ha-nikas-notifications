@@ -1,8 +1,8 @@
 """Public identity and protocol constants."""
 
 DOMAIN = "nikas_notifications"
-INTEGRATION_VERSION = "0.1.0-beta003"
-UI_VERSION = "0.1.0-beta003"
+INTEGRATION_VERSION = "0.1.0-beta004"
+UI_VERSION = "0.1.0-beta004"
 UI_STANDARD_VERSION = "2.2"
 PROCESS_SESSION_KEY = "nikas_notifications_process_session"
 EVENT_READY = "nikas_notifications_ready"
