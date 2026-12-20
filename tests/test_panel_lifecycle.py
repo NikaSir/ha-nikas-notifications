@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, Mock
 
 # Isolate from the real integration's package initialization.
 pkg=types.ModuleType('panel_test_package');pkg.__path__=[]
-const=types.ModuleType('panel_test_package.const');const.DOMAIN='nikas_notifications';const.UI_VERSION='0.1.0-beta003';const.UI_STANDARD_VERSION='2.2'
+const=types.ModuleType('panel_test_package.const');const.DOMAIN='nikas_notifications';const.UI_VERSION='0.1.0-beta004';const.UI_STANDARD_VERSION='2.2'
 sys.modules[pkg.__name__]=pkg;sys.modules[const.__name__]=const
 spec=importlib.util.spec_from_file_location('panel_test_package.panel',Path(__file__).parents[1]/'custom_components/nikas_notifications/panel.py')
 panel=importlib.util.module_from_spec(spec);spec.loader.exec_module(panel)
