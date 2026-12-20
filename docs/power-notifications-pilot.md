@@ -98,3 +98,5 @@ resolution evidence contract, iOS routing for power incidents, verified
 UPS-to-phase causation and actual meter-specific phase-loss threshold.
 The shadow ledger intentionally cannot write to the production registry.
 The earlier stage-1 follow-on steps remain applicable to promotion.
+
+For a finite observation, pass duration_minutes (1–10080) at enable. The persisted UTC deadline stops sampling and preserves the candidate ledger even after restart; 2880 minutes = 48 hours. No notification or badge action occurs on expiration.
