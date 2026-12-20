@@ -1,0 +1,61 @@
+# Keenetic incident rules — offline pilot
+
+This is stage 1 of an observation-only source for NikaS Notifications. The
+module is not imported by the HA integration. There is no network I/O, HA
+configuration, storage, service, production registry, badge, or push change.
+
+## Evidence contract
+
+- HA-originated independent ICMP probe, plus a separately qualified second
+  external check (prefer HTTPS with verified TLS, expected response, short
+  timeout and a different operator/target). Qualification requires a real
+  test from the HA host on the intended route. A different entity name,
+  cloud service state, router link, VPN status or a cached value is not
+  independent outage evidence. No second source is assumed or provisioned.
+  Positive HTTPS reachability proves only that destination; failure of a
+  single target is diagnostic. Even combined failure is an observed access
+  failure to the two targets, not proof of a carrier fault.
+- Explicit RCI poll health, active WAN, Ethernet and LTE link states, local
+  router reachability. An optional Ethernet failure flag must itself be
+  independently verified; do not infer it from a historical switch reason.
+- All source reports must be fresh (<=90 s with 30 s polling), after
+  observer start, non-future and monotonic; same-time conflicting reports
+  are rejected. Evaluation gaps >90 s break pending confirmation.
+- Distinct reports from every required constituent must advance during
+  confirmation. Unknown/stale data never resolves an open incident, and
+  RCI failure cannot prove a physical WAN failure.
+- Observability loss uses the time of an actual observer evaluation as
+  evidence of missing expected reports after a startup grace; it is not
+  a fabricated device sample.
+- The prototype ledger is in memory only. Persisted state, fresh-start
+  reconciliation, secure admin-only opt-in, mapping and bounded history,
+  verified target configuration and isolated runtime must be implemented
+  in stage 2 before live use.
+
+## Preliminary rules
+
+| Key | Open | Close | Candidate for later badge? |
+| --- | --- | --- | --- |
+| internet_outage | both qualified external probes off for 2 min | both on for 5 min | Yes |
+| primary_degraded | active LTE and corroborated Ethernet failure for 10 min | primary Ethernet working for 5 min | Yes |
+| reserve_unavailable | active healthy Ethernet and LTE unavailable (explicit off) for 10 min | fresh LTE on for 5 min | Yes |
+| router_observability | expected RCI/router observations absent or failed for 15 min | valid telemetry for 5 min | Yes |
+| reserve_active_unconfirmed | active LTE, cause unconfirmed, for 10 min | Ethernet restored or verified cause for 5 min | No |
+| probe_degradation | ICMP failure for 10 min or >=20 min observed failure within 1 h | healthy for 10 min and <10 min failure within 1 h | No |
+
+Fresh WAN transitions are diagnostic history. Short failovers do not open a
+badge candidate. No grouping is done based solely on concurrent timestamps;
+a future production contract must join power and network incidents only
+with explicit proof of common cause. Stable identity is retained while an
+episode is open in this in-memory prototype. Candidate count is local to
+this module and not the HA/iOS count.
+
+## Verification
+
+Run the pure unit tests with `python -m unittest discover -s tests -p
+test_network_monitor.py`. Test scenarios cover absent/unqualified/duplicate
+probes, conflicting or stale/future reports, outage/recovery, partial evidence,
+gaps, short and long failovers, loss of reserve, observability and rolling
+probe failures. Historical replay assumes a regularly sampled state timeline,
+not actual repeated report timestamps; excluded from public artifacts
+because deployment-specific source IDs and telemetry are private.
