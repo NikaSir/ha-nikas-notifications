@@ -238,7 +238,8 @@ class ShadowRuntimeTests(unittest.IsolatedAsyncioTestCase):
             await manager.async_tick(datetime.fromtimestamp(clock[0],timezone.utc))
             self.assertFalse(pathlib.Path(manager.path).exists())
             set_states(1000)
-            await manager.async_configure(revision=0,enabled=True,mapping=mapping())
+            await manager.async_configure(revision=0,enabled=True,mapping=mapping(),duration_minutes=2880)
+            self.assertEqual(manager.snapshot()["deadline"],1000+2880*60)
             for t in (1060,1120):
                 set_states(t,mode="battery_mode",charge=20)
                 await manager.async_tick(datetime.fromtimestamp(t,timezone.utc))
@@ -251,7 +252,9 @@ class ShadowRuntimeTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual([x["episode_id"] for x in next_manager.snapshot()["open"]],
                              [x["episode_id"] for x in before["open"]])
             self.assertTrue(all(x["quality"]=="unknown" for x in next_manager.snapshot()["open"]))
-            await next_manager.async_configure(revision=next_manager.snapshot()["revision"],enabled=False)
+            clock[0]=1000+2880*60
+            await next_manager.async_tick(datetime.fromtimestamp(clock[0],timezone.utc))
+            self.assertFalse(next_manager.snapshot()["enabled"])
             self.assertIsNone(next_manager.snapshot()["candidate_count"])
             self.assertEqual(len(next_manager.snapshot()["open"]),2)
             await next_manager.async_stop()
