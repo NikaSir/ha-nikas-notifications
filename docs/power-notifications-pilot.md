@@ -45,3 +45,56 @@ entity mappings; no site-specific identifiers are committed to this repository.
    then explicit approval for deployment and later notification enablement.
 
 Tests: `python -m unittest discover -s tests -p test_power_monitor.py -v`.
+
+## Stage 2: opt-in shadow runtime and persistent candidate registry
+
+The centre now hosts an isolated observation subsystem. Its default state is
+disabled; no mapping exists until an HA administrator explicitly configures
+it. A 60-second reader reads existing entity states only. The regular centre
+registry, normal get API, count, badge, summary, services and outbox have no
+dependency on this subsystem. Its count is an **experimental candidate count**,
+not the badge number. Storage uses a separate private, atomically written
+ledger; a corrupted or missing initialized ledger is shown as unavailable
+rather than treated as zero. Restart/pause retains open incident IDs and the
+rolling telemetry window, re-establishes freshness and pending confirmations
+from scratch. Only confirmed phase loss + the corresponding phase input
+deviation can group, with episode-linked evidence retained across unknown
+periods. UPS and downstream correlations stay independent until actual mapping
+and causation are validated.
+
+An administrator can use WebSocket `nikas_notifications/power_shadow_get`
+to inspect state; `nikas_notifications/power_shadow_configure` accepts
+`revision`, boolean `enabled`, and for initial enable a `mapping` dictionary:
+
+- `grid`: `online`, `phase_alarm` (binary sensor IDs),
+  `inputs` and `outputs` (objects of sensor IDs with keys a/b/c),
+  `phase_loss_below_v` (null until verified from the meter source; this
+  disables only the phase-loss incident, not voltage surveillance);
+- `ups`: one to eight stable user-defined keys, each with `cloud`, `stale`
+  (binary sensor IDs), `sample_time`, `mode`, `output`, `charge` (sensor IDs).
+  The timestamp entity must implement Stark beta013 snapshot attributes.
+  `awaiting_new_sample` true is unverified even if the mode says line_mode;
+  output/charge must agree with the snapshot and vendor sample must advance.
+
+The first mapping must consist of distinct existing entities. No entity is
+selected by name inference. Mapping changes are rejected for the pilot to
+avoid implicitly resolving or reidentifying saved incidents; pause/resume uses
+the existing mapping and current revision. Disabled observation does not report
+a candidate count, retains incident records, and performs no sampling/writes.
+The API is admin-only and not exposed as a delivery service.
+
+Input voltage freshness uses direct HA report age <=90 seconds; output
+controls <=300 seconds (read-only pilot estimates, not device clock evidence).
+Meter connectivity/phase alarm template levels are corroborated with live
+voltage reports; the unchanged template timestamps are not voltage samples.
+Stark vendor samples must be post-start, no older than six minutes, and live
+fields must not predate the sample. Unknown or absent required telemetry after
+a six-minute startup grace accrues an observation-quality problem, never
+inferred equipment failure; actual live samples are still required for
+equipment recovery. Thresholds, sampling and mapping require live acceptance.
+
+**Not implemented**: production incident promotion or shared-registry
+resolution evidence contract, iOS routing for power incidents, verified
+UPS-to-phase causation and actual meter-specific phase-loss threshold.
+The shadow ledger intentionally cannot write to the production registry.
+The earlier stage-1 follow-on steps remain applicable to promotion.
