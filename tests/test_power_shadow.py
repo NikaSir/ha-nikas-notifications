@@ -66,6 +66,10 @@ class ShadowTests(unittest.TestCase):
         self.assertFalse(l.data["open"])
         self.assertEqual({x["episode_id"] for x in l.data["history"]}, set(initial.values()))
         self.assertTrue(all(x["resolution_sample"] for x in l.data["history"]))
+        reserve=next(x for x in l.data["history"] if x["key"]=="ups/boiler/reserve")
+        self.assertEqual(reserve["resolution_facts"]["charge_percent"],50)
+        self.assertEqual(reserve["resolution_facts"]["mode"],"line_mode")
+        self.assertEqual(reserve["facts"]["charge_percent"],25)
         validate_state(l.data)
 
     def test_unverified_phase_policy_and_output(self):
