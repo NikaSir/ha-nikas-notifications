@@ -37,8 +37,8 @@ configuration, storage, service, production registry, badge, or push change.
 | Key | Open | Close | Candidate for later badge? |
 | --- | --- | --- | --- |
 | internet_outage | both qualified external probes off for 2 min | both on for 5 min | Yes |
-| primary_degraded | active LTE and corroborated Ethernet failure for 10 min | primary Ethernet working for 5 min | Yes |
-| reserve_unavailable | active healthy Ethernet and LTE unavailable (explicit off) for 10 min | fresh LTE on for 5 min | Yes |
+| primary_degraded | active LTE and corroborated Ethernet failure for 10 min | active Ethernet, link on and current primary external probe on for 5 min | Yes |
+| reserve_unavailable | active Ethernet, link on and current primary external probe on, with LTE unavailable (explicit off) for 10 min | fresh LTE on for 5 min | Yes |
 | router_observability | expected RCI/router observations absent or failed for 15 min | valid telemetry for 5 min | Yes |
 | reserve_active_unconfirmed | active LTE, cause unconfirmed, for 10 min | Ethernet restored or verified cause for 5 min | No |
 | probe_degradation | ICMP failure for 10 min or >=20 min observed failure within 1 h | healthy for 10 min and <10 min failure within 1 h | No |

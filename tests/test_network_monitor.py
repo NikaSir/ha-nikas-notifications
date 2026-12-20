@@ -95,6 +95,15 @@ class TestNetworkMonitor(unittest.TestCase):
         run(mon,1260,1560)
         self.assertNotIn("primary_degraded",mon.open)
 
+    def test_link_only_does_not_confirm_primary_recovery_or_healthy_primary(self):
+        mon=m.NetworkMonitor(pair(),0)
+        run(mon,0,600,wan="lte",eth="off")
+        run(mon,660,1260,ping="off",lte="off")
+        self.assertIn("primary_degraded",mon.open)
+        self.assertNotIn("reserve_unavailable",mon.open)
+        run(mon,1320,1620)
+        self.assertNotIn("primary_degraded",mon.open)
+
     def test_unknown_reason_lte_diagnostic(self):
         mon=m.NetworkMonitor(pair(),0)
         run(mon,0,600,wan="lte",eth="on")

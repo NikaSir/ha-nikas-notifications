@@ -203,21 +203,23 @@ class NetworkMonitor:
         assess("internet_outage",outage,(pt,qt) if outage is not None else None)
         primary=(
             True if wan=="lte" and lte=="on" and (eth=="off" or ef=="on")
-            else False if wan=="ethernet" and eth=="on"
+            else False if wan=="ethernet" and eth=="on" and p=="on"
             else None
         )
-        times=(wt,ct,lt,et if eth=="off" else ft) if primary is True else (wt,ct,et)
+        times=(wt,ct,lt,et if eth=="off" else ft) if primary is True else (wt,ct,et,pt)
         # Keep equal arity only within a particular pending confirmation.
         assess("primary_degraded",primary,times if primary is not None else None)
-        reserve=(True if wan=="ethernet" and eth=="on" and lte=="off"
+        reserve=(True if wan=="ethernet" and eth=="on" and p=="on" and lte=="off"
                  else False if wan in ("ethernet","lte") and lte=="on"
                  else None)
-        assess("reserve_unavailable",reserve,(wt,ct,lt,et) if reserve is True else
+        assess("reserve_unavailable",reserve,(wt,ct,lt,et,pt) if reserve is True else
                (wt,ct,lt) if reserve is False else None)
         unconfirmed=(True if wan=="lte" and lte=="on" and primary is None
-                     else False if wan=="ethernet" and eth=="on" or primary is True else None)
+                     else False if (wan=="ethernet" and eth=="on" and p=="on") or primary is True else None)
         assess("reserve_active_unconfirmed",unconfirmed,
-               (wt,ct,lt) if unconfirmed is True else (wt,ct) if unconfirmed is False else None)
+               (wt,ct,lt) if unconfirmed is True else
+               (wt,ct,lt,et if eth=="off" else ft) if primary is True else
+               (wt,ct,et,pt) if unconfirmed is False else None)
 
         # A fresh poll failure, router off, or elapsed absence of expected
         # reports is an observability problem, never proof of a power/WAN fault.
