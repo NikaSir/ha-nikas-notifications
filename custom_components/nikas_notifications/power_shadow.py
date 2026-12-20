@@ -9,6 +9,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime
 import math
+import json
 import re
 from uuid import uuid4
 
@@ -124,7 +125,7 @@ def validate_state(data):
         raise ValueError("invalid telemetry windows")
     seen = set()
     for key, record in list(records.items()) + [(None, r) for r in history]:
-        if not isinstance(record, dict) or set(record) != {"key", "episode_id", "opened_at", "severity", "sample", "resolved_at", "resolution_sample"}:
+        if not isinstance(record, dict) or set(record) != {"key", "episode_id", "opened_at", "severity", "sample", "facts", "resolved_at", "resolution_sample", "resolution_facts"}:
             raise ValueError("invalid incident")
         if (record["key"] not in keys or (key is not None and record["key"] != key)
                 or not isinstance(record["episode_id"], str) or not re.fullmatch(r"[a-f0-9]{32}", record["episode_id"])
@@ -133,12 +134,21 @@ def validate_state(data):
                 or not isinstance(record["sample"], str) or not record["sample"] or len(record["sample"]) > 512):
             raise ValueError("invalid incident identity/evidence")
         seen.add(record["episode_id"])
+        def valid_facts(value):
+            if not isinstance(value, dict):
+                return False
+            try:
+                return len(json.dumps(value, allow_nan=False)) <= 4096
+            except (TypeError, ValueError):
+                return False
+        if not valid_facts(record["facts"]):
+            raise ValueError("invalid opening facts")
         if key is not None:
-            if record["resolved_at"] is not None or record["resolution_sample"] is not None:
+            if record["resolved_at"] is not None or record["resolution_sample"] is not None or record["resolution_facts"] is not None:
                 raise ValueError("open incident has resolution")
         elif (not _time(record["resolved_at"]) or record["resolved_at"] < record["opened_at"]
               or not isinstance(record["resolution_sample"], str) or not record["resolution_sample"]
-              or len(record["resolution_sample"]) > 512):
+              or len(record["resolution_sample"]) > 512 or not valid_facts(record["resolution_facts"])):
             raise ValueError("invalid resolution evidence")
     for key, rows in windows.items():
         if not isinstance(rows, list) or len(rows) > 240:
@@ -185,23 +195,24 @@ class ShadowLedger:
         self.pending_severity = {}
         self.last_evidence = {}
 
-    def _record(self, key, active, severity, sample, now):
+    def _record(self, key, active, severity, sample, now, facts):
         sample = str(sample)
+        facts = deepcopy(facts)
         previous = self.data["open"].get(key)
         if active and previous is None:
             self.data["open"][key] = {"key": key, "episode_id": uuid4().hex,
-                "opened_at": now, "severity": severity, "sample": sample,
-                "resolved_at": None, "resolution_sample": None}
+                "opened_at": now, "severity": severity, "sample": sample, "facts": facts,
+                "resolved_at": None, "resolution_sample": None, "resolution_facts": None}
         elif active and previous:
             previous["severity"] = severity
         elif not active and previous:
             if now < previous["opened_at"]:
                 raise ValueError("resolution predates episode")
-            previous.update(resolved_at=now, resolution_sample=sample)
+            previous.update(resolved_at=now, resolution_sample=sample, resolution_facts=facts)
             self.data["history"].append(self.data["open"].pop(key))
             self.data["history"] = self.data["history"][-MAX_HISTORY:]
 
-    def _assess(self, key, evidence, now, *, duration=0, recovery=120):
+    def _assess(self, key, evidence, now, *, facts=None, duration=0, recovery=120):
         episode = self.episodes.setdefault(key, Episode())
         before = episode.active
         # An urgent sample cannot count as confirmation of an emergency.
@@ -231,7 +242,7 @@ class ShadowLedger:
         self.quality[key] = "unknown" if evidence.active is None else "verified"
         self.last_evidence[key] = evidence
         if evidence.sample_id is not None and (episode.active or before):
-            self._record(key, episode.active, episode.severity, evidence.sample_id, now)
+            self._record(key, episode.active, episode.severity, evidence.sample_id, now, facts or {})
 
     def _window(self, key, healthy, now, *, sample_id=None):
         window = self.windows.setdefault(key, TelemetryWindow(active=key in self.data["open"]))
@@ -241,7 +252,9 @@ class ShadowLedger:
         self.quality[key] = "unknown" if healthy is None else "verified"
         self.data["windows"][key] = [list(row) for row in window.intervals if row[1] > row[0]]
         if active or key in self.data["open"]:
-            self._record(key, active, "warning", sample_id if sample_id is not None else f"window:{now}", now)
+            self._record(key, active, "warning", sample_id if sample_id is not None else f"window:{now}", now,
+                         {"healthy": healthy, "bad_seconds_last_hour": sum(b-a for a,b,ok in window.intervals if not ok),
+                          "continuous_seconds": now-window.run_since if window.run_since is not None else None})
 
     def evaluate(self, now, readings):
         if not _time(now) or now < self.started or (self.last is not None and now < self.last):
@@ -272,7 +285,8 @@ class ShadowLedger:
                 evidence = voltage(v, verified=r is not None and (side == "outputs" or online is True),
                                    sample_id=str(r.reported) if r else None, upstream=side == "inputs",
                                    already_open=key in self.data["open"])
-                self._assess(key, evidence, now, duration=0 if evidence.severity == "critical" else 120)
+                self._assess(key, evidence, now, facts={"voltage_v": v, "meter_online": online, "phase": phase},
+                             duration=0 if evidence.severity == "critical" else 120)
 
         all_inputs = all(ins.values())
         alarm = _bool(lookup(g["phase_alarm"]))
@@ -283,7 +297,10 @@ class ShadowLedger:
         phase_sample = str(min(v[1] for v in ins.values())) if all_inputs else None
         phase_evidence = phase_loss(phase_alarm=alarm, voltages_verified=bool(all_inputs and online is True),
                                     affected_phases=affected, sample_id=phase_sample)
-        self._assess("grid/phase_loss", phase_evidence, now)
+        self._assess("grid/phase_loss", phase_evidence, now, facts={"alarm": alarm,
+                     "phase_voltages_v": {p: ins[p][0] if ins[p] else None for p in _PHASES},
+                     "affected_phases": list(affected) if affected is not None else None,
+                     "verified_loss_below_v": threshold})
         grace = now-self.started < 360
         grid_health = (True if online is True and all_inputs else False
                        if online is False or not grace else None)
@@ -321,10 +338,14 @@ class ShadowLedger:
             observations = ups_mode(mode_val, cloud_ok=cloud is True, fresh=verified,
                 awaiting_new_sample=awaiting, sample_id=token, output_voltage=out_val if output_matches else None)
             for condition, evidence in observations.items():
-                self._assess(prefix+condition, evidence, now, recovery=60)
+                self._assess(prefix+condition, evidence, now, recovery=60,
+                    facts={"mode": mode_val, "output_v": output_number if output_matches else None,
+                           "vendor_sample_at": sample_at, "cloud_healthy": healthy})
             evidence = battery_reserve(charge_number, verified=verified and charge_matches,
                 mode=mode_val, sample_id=token, already_open=prefix+"reserve" in self.data["open"])
-            self._assess(prefix+"reserve", evidence, now, recovery=120)
+            self._assess(prefix+"reserve", evidence, now, recovery=120,
+                facts={"mode": mode_val, "charge_percent": charge_number if charge_matches else None,
+                       "vendor_sample_at": sample_at, "cloud_healthy": healthy})
 
         # Only a positively diagnosed lost phase corroborates its own input
         # voltage episode. UPS association and downstream outlets are NOT
