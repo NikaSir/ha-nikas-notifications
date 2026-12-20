@@ -106,3 +106,7 @@ nowrap, размеров области текста, положения пла�
 но выявил переполнение на 382 px (открытое меню, 225.34/224 px).
 Расширена адаптация внутренних отступов до ширины контейнера 429 px;
 добавлены регрессии на границе 359/360 px, общий shell неизменен.
+
+## 20.12.2026 — кандидат 0.1.0-beta004
+
+24 focused offline tests passed for power rules / shadow registry including a 48-hour persisted observation deadline; exact release-candidate CI is recorded in PR #2. Live HA and iPhone acceptance are separate.
