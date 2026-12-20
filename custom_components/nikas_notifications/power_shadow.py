@@ -110,12 +110,14 @@ def _time(v):
 
 def validate_state(data):
     """Reject malformed persisted ledgers rather than pretending no incidents."""
-    if not isinstance(data, dict) or set(data) != {"version", "enabled", "mapping", "open", "history", "windows", "dependencies", "revision"}:
+    if not isinstance(data, dict) or set(data) != {"version", "enabled", "mapping", "open", "history", "windows", "dependencies", "revision", "deadline"}:
         raise ValueError("unsupported shadow state")
     if type(data["version"]) is not int or data["version"] != 1 or type(data["enabled"]) is not bool:
         raise ValueError("invalid shadow version/flag")
     if type(data["revision"]) is not int or data["revision"] < 0:
         raise ValueError("invalid shadow revision")
+    if data["deadline"] is not None and not _time(data["deadline"]):
+        raise ValueError("invalid observation deadline")
     mapping = validate_mapping(data["mapping"])
     keys = _keys(mapping)
     records, history, windows = data["open"], data["history"], data["windows"]
@@ -175,7 +177,7 @@ def validate_state(data):
 
 def initial_state(mapping):
     return {"version": 1, "enabled": True, "mapping": validate_mapping(mapping),
-            "open": {}, "history": [], "windows": {}, "dependencies": {}, "revision": 0}
+            "open": {}, "history": [], "windows": {}, "dependencies": {}, "revision": 0, "deadline": None}
 
 
 class ShadowLedger:
@@ -369,7 +371,7 @@ class ShadowLedger:
 
     def snapshot(self):
         groups = group_episodes(set(self.data["open"]), {k:v["root"] for k,v in self.data["dependencies"].items()})
-        return {"mode": "observation", "enabled": self.data["enabled"], "revision": self.data["revision"],
+        return {"mode": "observation", "enabled": self.data["enabled"], "revision": self.data["revision"], "deadline": self.data["deadline"],
                 "candidate_count": len(groups) if self.data["enabled"] else None, "groups": {k: sorted(v) for k,v in sorted(groups.items())},
                 "open": [dict(deepcopy(rec), quality=self.quality.get(key, "unknown"))
                          for key, rec in sorted(self.data["open"].items())],
