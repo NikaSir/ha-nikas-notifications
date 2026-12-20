@@ -59,3 +59,28 @@ gaps, short and long failovers, loss of reserve, observability and rolling
 probe failures. Historical replay assumes a regularly sampled state timeline,
 not actual repeated report timestamps; excluded from public artifacts
 because deployment-specific source IDs and telemetry are private.
+
+## Stage 2a — observation boundary and HTTPS diagnostic
+
+A native HA Scrape entity can test an external HTTPS resource independently
+of ICMP. Its exact expected title `Success` maps to a timestamped positive
+report; unavailable, unknown, unexpected content and failed scraping map to
+unknown, never to negative connectivity evidence. Use the actual report
+timestamp, not the time when the observer reads the entity. Before qualifying
+a source, verify route, TLS, response and cadence on the live host. Scrape
+may poll too slowly for the 90-second freshness budget, so a separate direct
+probe with explicit status and transport-error reporting is still required
+for complete outage detection. No live entity IDs or private history are
+included here.
+
+`NetworkObservation` is a standalone explicit finite-duration observer,
+with an exportable checkpoint (mapping, deadline, revision, open episodes,
+bounded closed history and WAN transitions). It preserves episode IDs on
+restore, rejects malformed or incompatible checkpoints and resets pending
+confirmation, rolling evidence and source freshness. It automatically
+pauses at the deadline; stale or missing Scrape results cannot open or
+resolve an outage. The checkpoint format is not yet a registered HA store.
+Atomic file persistence, HA adapter, administrator lifecycle and a direct
+probe with proven route/cadence remain prerequisites for release. No HA
+runtime imports this module, no production registry/count or delivery is
+called, and nothing changes panel geometry or version.
