@@ -43,7 +43,8 @@ async def _dispatch(manager, action, data):
         return manager.power_shadow.snapshot()
     if action == "power_shadow_configure":
         return await manager.power_shadow.async_configure(
-            revision=data.get("revision"), enabled=data.get("enabled"), mapping=data.get("mapping"))
+            revision=data.get("revision"), enabled=data.get("enabled"), mapping=data.get("mapping"),
+            duration_minutes=data.get("duration_minutes"))
     if action == "settings":
         return await manager.async_settings(data.get("revision"), data.get("settings"))
     raise ServiceValidationError("Неизвестное действие")
@@ -92,7 +93,7 @@ def async_register_api(hass):
         "settings": {vol.Required("revision"): int, vol.Required("settings"): dict},
         "power_shadow_get": {},
         "power_shadow_configure": {vol.Required("revision"): int, vol.Required("enabled"): bool,
-                                   vol.Optional("mapping"): dict},
+                                   vol.Optional("mapping"): dict, vol.Optional("duration_minutes"): int},
     }
     for action, fields in schemas.items():
         async def handle(hass, connection, msg):
