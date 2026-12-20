@@ -45,6 +45,12 @@ async def _dispatch(manager, action, data):
         return await manager.power_shadow.async_configure(
             revision=data.get("revision"), enabled=data.get("enabled"), mapping=data.get("mapping"),
             duration_minutes=data.get("duration_minutes"))
+    if action == "network_shadow_get":
+        return manager.network_shadow.snapshot()
+    if action == "network_shadow_configure":
+        return await manager.network_shadow.async_configure(
+            revision=data.get("revision"), enabled=data.get("enabled"), mapping=data.get("mapping"),
+            duration_minutes=data.get("duration_minutes"))
     if action == "settings":
         return await manager.async_settings(data.get("revision"), data.get("settings"))
     raise ServiceValidationError("Неизвестное действие")
@@ -91,6 +97,9 @@ def async_register_api(hass):
         "snooze": {vol.Required("episode_id"): str, vol.Required("condition_revision"): int,
                    vol.Required("minutes"): int},
         "settings": {vol.Required("revision"): int, vol.Required("settings"): dict},
+        "network_shadow_get": {},
+        "network_shadow_configure": {vol.Required("revision"): int, vol.Required("enabled"): bool,
+                                     vol.Optional("mapping"): dict, vol.Optional("duration_minutes"): int},
         "power_shadow_get": {},
         "power_shadow_configure": {vol.Required("revision"): int, vol.Required("enabled"): bool,
                                    vol.Optional("mapping"): dict, vol.Optional("duration_minutes"): int},
@@ -114,10 +123,15 @@ async def async_setup_entry(hass, entry):
     if previous is not None:
         if getattr(previous, "power_shadow", None) is not None:
             await previous.power_shadow.async_stop()
+        if getattr(previous, "network_shadow", None) is not None:
+            await previous.network_shadow.async_stop()
         await previous.async_stop()
     manager = NotificationCoordinator(hass, entry.entry_id)
     from .power_shadow_runtime import PowerShadowRuntime
 
+    from .network_shadow_runtime import NetworkShadowRuntime
+
+    manager.network_shadow = NetworkShadowRuntime(hass)
     manager.power_shadow = PowerShadowRuntime(hass)
     data["coordinator"] = manager
     try:
@@ -125,6 +139,7 @@ async def async_setup_entry(hass, entry):
     except (OSError, ValueError, HomeAssistantError) as err:
         raise ConfigEntryNotReady("Хранилище уведомлений недоступно; исходные данные сохранены") from err
     await manager.power_shadow.async_start()
+    await manager.network_shadow.async_start()
     return True
 
 
@@ -133,6 +148,8 @@ async def async_unload_entry(hass, entry):
     if manager is not None and manager.entry_id == entry.entry_id:
         if getattr(manager, "power_shadow", None) is not None:
             await manager.power_shadow.async_stop()
+        if getattr(manager, "network_shadow", None) is not None:
+            await manager.network_shadow.async_stop()
         await manager.async_stop()
         async_unregister_panel(hass)
         if hass.data[DOMAIN].get("coordinator") is manager:

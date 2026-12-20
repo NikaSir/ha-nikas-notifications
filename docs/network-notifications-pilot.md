@@ -84,3 +84,36 @@ Atomic file persistence, HA adapter, administrator lifecycle and a direct
 probe with proven route/cadence remain prerequisites for release. No HA
 runtime imports this module, no production registry/count or delivery is
 called, and nothing changes panel geometry or version.
+
+## Stage 2b — HA observation runtime (candidate, off by default)
+
+Two admin-only websocket commands, `nikas_notifications/network_shadow_get`
+and `nikas_notifications/network_shadow_configure`, expose only the separate
+observer. First configuration requires revision 0, explicit entity mapping
+(ping, router, Ethernet, LTE, active WAN, Keenetic entry ID, primary target
+1.1.1.1, secondary_qualified boolean), and finite duration 1–10080 minutes.
+The qualification flag must remain false until real source and route review;
+pause before changing it, then restart confirmation. No other source mapping
+can change in the same journal. Existing episodes and history survive pause,
+reload and restart. Missing/corrupt initialized storage fails closed.
+The dedicated versioned atomic file is separate from other centre storage,
+with revision check, readback and initialization marker. Recent direct probe
+diagnostics (up to 2880) and bounded episode/WAN history are stored.
+
+A dedicated aiohttp client performs an exact fixed Apple HTTPS request every
+60 seconds while enabled, verified TLS, no environment proxy, credentials,
+cookies or redirects, 10 s total timeout and 16 KiB response bound. HTTP 200
+and an exact Success title are positive evidence; connection failure/timeout
+are observed inability to reach this target, not proof of WAN/provider fault;
+TLS, HTTP, content ambiguity are unknown. No user URL is accepted. This does
+not prove a physically independent route or exclude transparent interception:
+qualification is an explicit administrator decision after live acceptance.
+The current standalone Scrape diagnostic is positive-only and not a direct
+runtime source. RCI quality uses Keenetic beta076 coordinator's actual
+rci_telemetry_received_at and last_update_success; failed/unavailable data
+with no authentic timestamp remains unknown, never observer-stamped. Entity
+reports use last_reported, not last_changed or observation time. No source
+updates are requested, no services called, no mobile delivery, no normal
+registry/count, no version or UI changes. Before production acceptance,
+validate the exact mapped sources, primary target, route and freshness in HA,
+and compare live probe diagnostics with source history.
